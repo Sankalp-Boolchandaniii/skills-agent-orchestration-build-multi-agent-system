@@ -1,0 +1,36 @@
+{
+  "projects": [
+    {
+      "name": "Atlas onboarding",
+      "owner": "Mona Patel",
+      "status": "On track",
+      "recentActivity": "Reviewed the new contributor setup flow and folded in team feedback.",
+      "priority": "High",
+      "summary": "Make the first contribution feel clear, welcoming, and easy to complete."
+    },
+    {
+      "name": "Northstar analytics",
+      "owner": "Jordan Lee",
+      "status": "In progress",
+      "recentActivity": "Connected the weekly usage report to the latest event definitions.",
+      "priority": "Medium",
+      "summary": "Give project leads a shared, dependable picture of product engagement."
+    },
+    {
+      "name": "Beacon accessibility",
+      "owner": "Avery Brooks",
+      "status": "Needs attention",
+      "recentActivity": "Keyboard review surfaced two navigation details to resolve before release.",
+      "priority": "High",
+      "summary": "Improve everyday usability with accessible patterns across the workspace."
+    },
+    {
+      "name": "Orchard component library",
+      "owner": "Sam Rivera",
+      "status": "Planning",
+      "recentActivity": "Collected interface examples and drafted the first component inventory.",
+      "priority": "Low",
+      "summary": "Create a consistent set of reusable building blocks for the team."
+    }
+  ]
+}

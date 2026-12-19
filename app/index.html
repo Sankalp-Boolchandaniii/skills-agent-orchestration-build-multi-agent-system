@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f6fb">
+    <meta name="description" content="A clear, at-a-glance view of project status, ownership, activity, and priority.">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="dashboard">
+      <header class="dashboard-header">
+        <div class="brand-mark" aria-hidden="true">PP</div>
+        <div class="dashboard-heading">
+          <p class="eyebrow">TEAM OVERVIEW</p>
+          <h1>Project Pulse</h1>
+          <p class="dashboard-intro">A clear view of what’s moving, who’s leading, and where attention is needed.</p>
+        </div>
+        <div class="dashboard-context">
+          <span class="context-dot" aria-hidden="true"></span>
+          <span>Project snapshot</span>
+        </div>
+      </header>
+
+      <section class="projects-section" aria-labelledby="projects-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">WORKSPACE</p>
+            <h2 id="projects-heading">Projects</h2>
+          </div>
+          <p class="project-count" id="project-count">Loading projects…</p>
+        </div>
+
+        <div id="dashboard-message" class="dashboard-message" role="status" aria-live="polite">
+          <span class="loading-indicator" aria-hidden="true"></span>
+          <span>Loading your project snapshot…</span>
+        </div>
+        <div class="project-grid" id="project-grid" aria-live="polite"></div>
+      </section>
+
+      <footer class="dashboard-footer">
+        <span class="footer-mark" aria-hidden="true">●</span>
+        <p>Keep the team in sync, one project at a time.</p>
+      </footer>
+    </main>
+
+    <script>
+      const projectGrid = document.getElementById("project-grid");
+      const dashboardMessage = document.getElementById("dashboard-message");
+      const projectCount = document.getElementById("project-count");
+
+      function getValue(project, key, fallback) {
+        const value = project[key];
+        return typeof value === "string" && value.trim() ? value.trim() : fallback;
+      }
+
+      function classToken(value) {
+        return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "unknown";
+      }
+
+      function appendText(parent, tagName, className, text) {
+        const element = document.createElement(tagName);
+        if (className) element.className = className;
+        element.textContent = text;
+        parent.append(element);
+        return element;
+      }
+
+      function renderProject(project) {
+        const card = document.createElement("article");
+        card.className = "project-card";
+
+        const cardTop = document.createElement("div");
+        cardTop.className = "card-topline";
+        const status = getValue(project, "status", "Unknown");
+        const statusBadge = appendText(cardTop, "span", "status-badge", status);
+        statusBadge.classList.add(`status-${classToken(status)}`);
+        const priority = getValue(project, "priority", "Unspecified");
+        const priorityBadge = appendText(cardTop, "span", "priority-badge", `Priority · ${priority}`);
+        priorityBadge.classList.add(`priority-${classToken(priority)}`);
+        card.append(cardTop);
+
+        appendText(card, "h3", "project-name", getValue(project, "name", "Untitled project"));
+
+        const owner = document.createElement("p");
+        owner.className = "project-owner";
+        appendText(owner, "span", "owner-label", "Owner");
+        appendText(owner, "span", "owner-name", getValue(project, "owner", "Unassigned"));
+        card.append(owner);
+
+        appendText(card, "p", "project-summary", getValue(project, "summary", "No project summary provided."));
+
+        const activity = document.createElement("div");
+        activity.className = "project-activity";
+        appendText(activity, "span", "activity-label", "RECENT ACTIVITY");
+        appendText(activity, "p", "activity-copy", getValue(project, "recentActivity", "No recent activity provided."));
+        card.append(activity);
+
+        return card;
+      }
+
+      function showMessage(title, detail, isError = false) {
+        dashboardMessage.replaceChildren();
+        dashboardMessage.className = `dashboard-message${isError ? " is-error" : ""}`;
+        dashboardMessage.setAttribute("role", isError ? "alert" : "status");
+        appendText(dashboardMessage, "strong", "message-title", title);
+        appendText(dashboardMessage, "p", "message-detail", detail);
+        dashboardMessage.hidden = false;
+      }
+
+      async function loadProjects() {
+        try {
+          const response = await fetch("project-data.json", { headers: { Accept: "application/json" } });
+          if (!response.ok) {
+            throw new Error(`The project data request returned ${response.status}.`);
+          }
+
+          const data = await response.json();
+          if (!data || typeof data !== "object" || !Array.isArray(data.projects)) {
+            throw new Error("The project data must be a JSON object with a top-level projects array.");
+          }
+
+          if (data.projects.length === 0) {
+            projectCount.textContent = "0 projects";
+            showMessage("No projects yet", "Add a project to the projects array in app/project-data.json, then refresh this page.");
+            return;
+          }
+
+          const cards = document.createDocumentFragment();
+          data.projects.forEach((project) => {
+            if (project && typeof project === "object" && !Array.isArray(project)) {
+              cards.append(renderProject(project));
+            }
+          });
+          projectGrid.replaceChildren(cards);
+
+          if (projectGrid.childElementCount === 0) {
+            projectCount.textContent = "0 projects";
+            showMessage("No readable projects found", "Check that app/project-data.json contains project objects, then refresh this page.", true);
+            return;
+          }
+
+          projectCount.textContent = `${projectGrid.childElementCount} ${projectGrid.childElementCount === 1 ? "project" : "projects"}`;
+          dashboardMessage.hidden = true;
+        } catch (error) {
+          projectCount.textContent = "Projects unavailable";
+          showMessage(
+            "We couldn’t load the project snapshot",
+            "Check that the app is running from the Run Project Pulse Dashboard launch configuration and that app/project-data.json is valid JSON, then refresh.",
+            true
+          );
+          console.error("Project Pulse could not load project-data.json:", error);
+        }
+      }
+
+      loadProjects();
+    </script>
+  </body>
+</html>
